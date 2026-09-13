@@ -1,4 +1,5 @@
 import argparse
+import inspect
 import os
 import numpy as np
 import torch
@@ -9,6 +10,8 @@ from torch.utils.data import Dataset, DataLoader
 from torchvision import transforms
 from PIL import Image
 import cv2
+import albumentations as A
+from albumentations.pytorch import ToTensorV2
 import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.model_selection import StratifiedKFold
@@ -92,13 +95,88 @@ def apply_dataset_ratio(full_dataset, ratio):
     return subset, selected
 
 
+class AlbumentationsTransform:
+    """Apply an albumentations pipeline to a PIL image and return a tensor."""
+
+    def __init__(self, transform):
+        self.transform = transform
+
+    def __call__(self, img):
+        return self.transform(image=np.array(img))["image"]
+
+
+class LabABShift(A.ImageOnlyTransform):
+    """Shift OpenCV LAB a* (±5) and b* (±7) for stain color-balance variation."""
+
+    def apply(self, img, a_shift=0.0, b_shift=0.0, **params):
+        lab = cv2.cvtColor(img, cv2.COLOR_RGB2LAB).astype(np.float32)
+        lab[:, :, 1] = np.clip(lab[:, :, 1] + a_shift, 0, 255)
+        lab[:, :, 2] = np.clip(lab[:, :, 2] + b_shift, 0, 255)
+        return cv2.cvtColor(np.round(lab).astype(np.uint8), cv2.COLOR_LAB2RGB)
+
+    def get_params(self):
+        return {
+            "a_shift": float(np.random.uniform(-5, 5)),
+            "b_shift": float(np.random.uniform(-7, 7)),
+        }
+
+
+def _supports_kwarg(transform_cls, name):
+    return name in inspect.signature(transform_cls.__init__).parameters
+
+
+def _hsv_stain_shift():
+    """Hue ±10°, saturation ±15, value ±8 (stain / illumination)."""
+    if _supports_kwarg(A.HueSaturationValue, "hue_shift_range"):
+        return A.HueSaturationValue(
+            hue_shift_range=(-10, 10),
+            sat_shift_range=(-15, 15),
+            val_shift_range=(-10, 10),
+            p=0.8,
+        )
+    return A.HueSaturationValue(
+        hue_shift_limit=20,
+        sat_shift_limit=30,
+        val_shift_limit=20,
+        p=0.8,
+    )
+
+
+def _brightness_contrast_shift():
+    """Brightness ±8%, contrast ±12% (microscope / slide variation)."""
+    if _supports_kwarg(A.RandomBrightnessContrast, "brightness_range"):
+        return A.RandomBrightnessContrast(
+            brightness_range=(-0.08, 0.08),
+            contrast_range=(-0.12, 0.12),
+            p=0.8,
+        )
+    return A.RandomBrightnessContrast(
+        brightness_limit=0.08,
+        contrast_limit=0.12,
+        p=0.8,
+    )
+
+
+def _gauss_noise():
+    """Low-probability sensor / compression noise."""
+    if _supports_kwarg(A.GaussNoise, "std_range"):
+        return A.GaussNoise(std_range=(0.01, 0.04), p=0.15)
+    return A.GaussNoise(var_limit=(10.0, 40.0), p=0.15)
+
+
 def get_transforms():
-    train_tf = transforms.Compose([
-        transforms.Resize((224, 224)),
-        transforms.RandomHorizontalFlip(),
-        transforms.RandomRotation(20),
-        transforms.ToTensor()
-    ])
+    train_tf = AlbumentationsTransform(A.Compose([
+        A.Resize(224, 224),
+        A.HorizontalFlip(p=0.5),
+        A.Rotate(limit=20, p=1.0),
+        _hsv_stain_shift(),
+        LabABShift(p=0.8),
+        _brightness_contrast_shift(),
+        _gauss_noise(),
+        A.Blur(blur_limit=(3, 3), p=0.15),
+        A.ToFloat(max_value=255.0),
+        ToTensorV2(),
+    ]))
     test_tf = transforms.Compose([
         transforms.Resize((224, 224)),
         transforms.ToTensor()
