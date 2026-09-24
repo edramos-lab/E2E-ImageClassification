@@ -1,6 +1,7 @@
 import argparse
 import inspect
 import os
+from collections import defaultdict
 import numpy as np
 import torch
 import torch.nn as nn
@@ -14,7 +15,7 @@ import albumentations as A
 from albumentations.pytorch import ToTensorV2
 import matplotlib.pyplot as plt
 import seaborn as sns
-from sklearn.model_selection import StratifiedKFold
+from sklearn.model_selection import GroupKFold
 from sklearn.metrics import (
     accuracy_score,
     precision_score,
@@ -27,6 +28,8 @@ from sklearn.metrics import (
 )
 import wandb
 import random
+
+from prepare_dataset import base_id
 
 # =====================================================================
 # ARGUMENTOS
@@ -62,17 +65,36 @@ def get_class_names(dir_path):
     return classes
 
 
+IMAGE_EXTS = (".jpg", ".jpeg", ".png")
+
+
+def infer_group_id(image_path):
+    """Patient/sample group from the filename; there is no patientid column.
+
+    Matches prepare_dataset.base_id: strip ' (N)' crop indices and ' - Copy'
+    suffixes. Prefix with the class folder so generic camera names like
+    Snap_018 are not merged across classes.
+    """
+    class_name = os.path.basename(os.path.dirname(image_path))
+    return f"{class_name}/{base_id(os.path.basename(image_path))}"
+
+
 class CustomDataset(Dataset):
     def __init__(self, base_dir, class_names, transform):
         self.transform = transform
         self.images = []
         self.labels = []
+        self.groups = []
 
         for idx, cls in enumerate(class_names):
             cdir = os.path.join(base_dir, cls)
-            for img in os.listdir(cdir):
-                self.images.append(os.path.join(cdir, img))
+            for img in sorted(os.listdir(cdir)):
+                if not img.lower().endswith(IMAGE_EXTS):
+                    continue
+                path = os.path.join(cdir, img)
+                self.images.append(path)
                 self.labels.append(idx)
+                self.groups.append(infer_group_id(path))
 
     def __len__(self):
         return len(self.images)
@@ -82,17 +104,30 @@ class CustomDataset(Dataset):
         return self.transform(img), self.labels[idx]
 
 
-def apply_dataset_ratio(full_dataset, ratio):
-    """Return a reduced dataset with the given ratio."""
+def apply_dataset_ratio(full_dataset, ratio, seed=42):
+    """Keep whole patient/sample groups when shrinking the train set."""
     total = len(full_dataset)
-    new_size = max(1, int(total * ratio))
+    all_idx = np.arange(total)
+    if ratio >= 1.0:
+        return torch.utils.data.Subset(full_dataset, all_idx), all_idx
 
-    indices = list(range(total))
-    random.shuffle(indices)
+    rng = random.Random(seed)
+    by_group = defaultdict(list)
+    for i, group in enumerate(full_dataset.groups):
+        by_group[group].append(i)
 
-    selected = indices[:new_size]
-    subset = torch.utils.data.Subset(full_dataset, selected)
-    return subset, selected
+    group_ids = list(by_group)
+    rng.shuffle(group_ids)
+
+    target = max(1, int(total * ratio))
+    selected = []
+    for group in group_ids:
+        selected.extend(by_group[group])
+        if len(selected) >= target:
+            break
+
+    selected = np.array(sorted(selected), dtype=np.int64)
+    return torch.utils.data.Subset(full_dataset, selected), selected
 
 
 class AlbumentationsTransform:
@@ -460,6 +495,13 @@ def main():
     # ------------------------------
     train_dataset, selected_indices = apply_dataset_ratio(train_dataset_full, args.dataset_ratio)
     labels_arr = np.array([train_dataset_full.labels[i] for i in selected_indices])
+    groups_arr = np.array([train_dataset_full.groups[i] for i in selected_indices])
+    n_groups = int(np.unique(groups_arr).size)
+    print(
+        f"Train images: {len(selected_indices)} | "
+        f"inferred patient/sample groups: {n_groups} "
+        f"(no patientid column; groups come from filenames)"
+    )
 
     # ------------------------------
     # LOAD TEST DATASET (REAL TEST)
@@ -480,16 +522,44 @@ def main():
         persistent_workers=True
     )
 
-    kfold = StratifiedKFold(n_splits=args.k_folds, shuffle=True, random_state=42)
+    n_splits = min(args.k_folds, n_groups)
+    if n_splits < args.k_folds:
+        print(
+            f"WARNING: only {n_groups} groups available; "
+            f"reducing k_folds from {args.k_folds} to {n_splits}"
+        )
+    if n_splits < 2:
+        raise ValueError(
+            f"Need at least 2 inferred groups for GroupKFold, found {n_groups}."
+        )
 
-    for fold, (train_idx, val_idx) in enumerate(kfold.split(labels_arr, labels_arr)):
-        print(f"\n========== FOLD {fold+1}/{args.k_folds} ==========")
+    kfold = GroupKFold(n_splits=n_splits)
+
+    for fold, (train_idx, val_idx) in enumerate(
+        kfold.split(np.zeros(len(groups_arr)), labels_arr, groups_arr)
+    ):
+        train_groups = set(groups_arr[train_idx])
+        val_groups = set(groups_arr[val_idx])
+        leaked = train_groups & val_groups
+        if leaked:
+            raise RuntimeError(f"Group leak in fold {fold + 1}: {sorted(leaked)[:5]}")
+        print(
+            f"\n========== FOLD {fold+1}/{n_splits} ==========\n"
+            f"train groups={len(train_groups)} images={len(train_idx)} | "
+            f"val groups={len(val_groups)} images={len(val_idx)}"
+        )
         
         # Initialize wandb for this fold
         wandb.init(
             project=args.project_name,
             name=f"fold_{fold+1}",
-            config={**vars(args), "fold": fold + 1}
+            config={
+                **vars(args),
+                "fold": fold + 1,
+                "cv": "GroupKFold",
+                "n_groups": n_groups,
+                "n_splits": n_splits,
+            }
         )
 
         train_ds = torch.utils.data.Subset(train_dataset, train_idx)
