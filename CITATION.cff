@@ -2,12 +2,12 @@ cff-version: 1.2.0
 message: "If you use this code or the archived checkpoints, please cite the manuscript and the Zenodo record."
 title: "Locked models and code: From Benchmarking to Edge Inference: A comprehensive pipeline for Acute Lymphoblastic Leukemia subtype classification using State-of-the-art architectures"
 type: software
-version: "v2.0-technologies"
-date-released: "2026-12-04"
+version: "v2.1-technologies"
+date-released: "2026-12-08"
 identifiers:
   - type: doi
-    value: "10.5281/zenodo.24850516"
-    description: "Zenodo archive of the checkpoints, results, and code (version 2.0)"
+    value: "10.5281/zenodo.24982121"
+    description: "Zenodo archive of the checkpoints, results, and code (version 2.1)"
 repository-code: "https://github.com/edramos-lab/E2E-ImageClassification"
 license: MIT
 authors:

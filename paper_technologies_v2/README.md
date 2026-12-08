@@ -2,7 +2,7 @@
 
 *From Benchmarking to Edge Inference: A comprehensive pipeline for Acute Lymphoblastic Leukemia subtype classification using State-of-the-art architectures* (MDPI *Technologies*, revised 2026).
 
-This folder holds the scripts used for the results of the revised manuscript, on top of `train.py` and `prepare_dataset.py` at the repository root (unchanged). It supersedes `../paper_technologies_2026/`, which belongs to the first set of locked models (tag `v1.0-technologies`). The checkpoints, per-image predictions, Grad-CAM arrays, cross-validation CSVs, and Jetson logs are archived on Zenodo (version 2.0: https://doi.org/10.5281/zenodo.24850516; ConvNeXt V2-Tiny, CC BY-NC: https://doi.org/10.5281/zenodo.24850564). `MANIFEST.sha256` there lists the SHA-256 of every file.
+This folder holds the scripts used for the results of the revised manuscript, on top of `train.py` and `prepare_dataset.py` at the repository root (unchanged). It supersedes `../paper_technologies_2026/`, which belongs to the first set of locked models (tag `v1.0-technologies`). The checkpoints, per-image predictions, Grad-CAM arrays, cross-validation CSVs, and Jetson logs are archived on Zenodo (version 2.1: https://doi.org/10.5281/zenodo.24982121; ConvNeXt V2-Tiny, CC BY-NC: https://doi.org/10.5281/zenodo.24850564). `MANIFEST.sha256` there lists the SHA-256 of every file.
 
 The dataset images are **not** redistributed. Download the public *Blood Cells Cancer (ALL)* dataset (Hosseini et al., *Informatics in Medicine Unlocked* 39, 101244, 2023, doi:10.1016/j.imu.2023.101244).
 
@@ -26,5 +26,6 @@ The dataset images are **not** redistributed. Download the public *Blood Cells C
 - Scripts were run in a container with the repository root and the data mounted at `/w` (see `run_v3.sh`); set `PYTHONPATH` to the repository root so that `import train` and `import prepare_dataset` resolve.
 - `train_locked_v3.py` reuses the helpers of `train.py`, but not its fold loop: the root `train.py` also scores the test set after every fold, which the locked runs do not do.
 - Single training runs are not bit-for-bit reproducible.
+- Exact package versions of the locked runs are pinned in `requirements-locked.txt` (the root `requirements.txt` only sets lower bounds and omits `imagehash`; a newer scikit-learn stops the locking script).
 - Training environment: NVIDIA RTX 5000 Ada, PyTorch 2.4.1 (CUDA 12.1), timm 1.0.29. Jetson: Orin Nano, JetPack 6 (L4T R36.4.7), TensorRT 10.3, MAXN_SUPER.
 - The ConvNeXt V2-Tiny weights are CC BY-NC 4.0, so the fine-tuned ConvNeXt V2-Tiny checkpoints are non-commercial.
