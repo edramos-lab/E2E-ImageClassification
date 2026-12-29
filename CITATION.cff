@@ -1,13 +1,13 @@
 cff-version: 1.2.0
 message: "If you use this code or the archived checkpoints, please cite the manuscript and the Zenodo record."
-title: "Locked models and code: From Benchmarking to Edge Inference: A comprehensive pipeline for Acute Lymphoblastic Leukemia subtype classification using State-of-the-art architectures"
+title: "Locked models, predictions, and code for: Deep Learning Classification of Acute Lymphoblastic Leukemia Subtypes Using Grouped Cross-Validation and Optimized Edge Inference on an Embedded GPU Platform"
 type: software
-version: "v2.1-technologies"
-date-released: "2026-12-08"
+version: "v2.2-technologies"
+date-released: "2026-12-29"
 identifiers:
   - type: doi
-    value: "10.5281/zenodo.24982121"
-    description: "Zenodo archive of the checkpoints, results, and code (version 2.1)"
+    value: "10.5281/zenodo.25768704"
+    description: "Zenodo archive of the checkpoints, results, and code (version 2.2)"
 repository-code: "https://github.com/edramos-lab/E2E-ImageClassification"
 license: MIT
 authors:
@@ -31,6 +31,14 @@ authors:
     given-names: "Lidia Yolanda"
     orcid: "https://orcid.org/0000-0002-3165-1901"
     affiliation: "Universidad Autónoma de Baja California"
+  - family-names: "Juárez-Ramírez"
+    given-names: "Reyes"
+    orcid: "https://orcid.org/0000-0002-5825-2433"
+    affiliation: "Universidad Autónoma de Baja California"
+  - family-names: "Soares"
+    given-names: "Fabrizzio"
+    orcid: "https://orcid.org/0000-0003-1598-1377"
+    affiliation: "Universidade Federal de Goiás"
   - family-names: "Inzunza-Gonzalez"
     given-names: "Everardo"
     orcid: "https://orcid.org/0000-0002-7994-9774"

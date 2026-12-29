@@ -1,8 +1,10 @@
-# Code for the locked models of the revised manuscript (set 3)
+# Code for the locked models of the manuscript (set 3)
 
-*From Benchmarking to Edge Inference: A comprehensive pipeline for Acute Lymphoblastic Leukemia subtype classification using State-of-the-art architectures* (MDPI *Technologies*, revised 2026).
+*Deep Learning Classification of Acute Lymphoblastic Leukemia Subtypes Using Grouped Cross-Validation and Optimized Edge Inference on an Embedded GPU Platform* (MDPI *Technologies*; earlier title: *From Benchmarking to Edge Inference: A comprehensive pipeline for Acute Lymphoblastic Leukemia subtype classification using State-of-the-art architectures*).
 
-This folder holds the scripts used for the results of the revised manuscript, on top of `train.py` and `prepare_dataset.py` at the repository root (unchanged). It supersedes `../paper_technologies_2026/`, which belongs to the first set of locked models (tag `v1.0-technologies`). The checkpoints, per-image predictions, Grad-CAM arrays, cross-validation CSVs, and Jetson logs are archived on Zenodo (version 2.1: https://doi.org/10.5281/zenodo.24982121; ConvNeXt V2-Tiny, CC BY-NC: https://doi.org/10.5281/zenodo.24850564). `MANIFEST.sha256` there lists the SHA-256 of every file.
+The analyses added in the first revision are in `../paper_technologies_r1/`.
+
+This folder holds the scripts used for the locked models and their results, on top of `train.py` and `prepare_dataset.py` at the repository root (unchanged). It supersedes `../paper_technologies_2026/`, which belongs to the first set of locked models (tag `v1.0-technologies`). The checkpoints, per-image predictions, Grad-CAM arrays, cross-validation CSVs, and Jetson logs are archived on Zenodo (version 2.2: https://doi.org/10.5281/zenodo.25768704; ConvNeXt V2-Tiny, CC BY-NC: https://doi.org/10.5281/zenodo.24850564). `MANIFEST.sha256` there lists the SHA-256 of every file.
 
 The dataset images are **not** redistributed. Download the public *Blood Cells Cancer (ALL)* dataset (Hosseini et al., *Informatics in Medicine Unlocked* 39, 101244, 2023, doi:10.1016/j.imu.2023.101244).
 
@@ -10,7 +12,7 @@ The dataset images are **not** redistributed. Download the public *Blood Cells C
 
 | Step | Script | What it does |
 |---|---|---|
-| 1 | `../prepare_dataset.py --seed 42` | leakage-free grouped split: 2,877 train and 325 test images |
+| 1 | `../prepare_dataset.py --seed 42` | grouped split: 2,877 train and 325 test images. No test image is a copy of a training image, but 120 of the 325 share part of their field with one (found in the first revision, `../paper_technologies_r1/`, b8 and b9) |
 | 2 | `cv_grouped.py`, `run_cv.sh`, `run_lane.sh`, `run_lane2.sh` | cross-validation on the training folder only, with hash-linked groups (file-name base id, md5, perceptual hash); the 960-fold learning-rate and batch-size grid and the two extra fold assignments |
 | 3 | `rstar_pooled.py`, `derms_r_analysis.py` | pooled DERMS-R and the dataset ratio r\* (rule frozen before the extra assignments were run) |
 | 4 | `train_locked_v3.py`, `run_v3.sh` | the 8 architectures x 3 seeds at the frozen configuration (`selection.json`, `rstar.json`); the test set is touched once, after the best checkpoint is hashed |
