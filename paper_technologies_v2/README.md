@@ -4,7 +4,7 @@
 
 The analyses added in the first revision are in `../paper_technologies_r1/`.
 
-This folder holds the scripts used for the locked models and their results, on top of `train.py` and `prepare_dataset.py` at the repository root (unchanged). It supersedes `../paper_technologies_2026/`, which belongs to the first set of locked models (tag `v1.0-technologies`). The checkpoints, per-image predictions, Grad-CAM arrays, cross-validation CSVs, and Jetson logs are archived on Zenodo (version 2.2: https://doi.org/10.5281/zenodo.25768704; ConvNeXt V2-Tiny, CC BY-NC: https://doi.org/10.5281/zenodo.24850564). `MANIFEST.sha256` there lists the SHA-256 of every file.
+This folder holds the scripts used for the locked models and their results, on top of `train.py` and `prepare_dataset.py` at the repository root (unchanged). It supersedes `../paper_technologies_2026/`, which belongs to the first set of locked models (tag `v1.0-technologies`). The checkpoints, per-image predictions, Grad-CAM arrays, cross-validation CSVs, and Jetson logs are archived on Zenodo (version 2.3: https://doi.org/10.5281/zenodo.25818376; ConvNeXt V2-Tiny, CC BY-NC: https://doi.org/10.5281/zenodo.24850564). `MANIFEST.sha256` there lists the SHA-256 of every file.
 
 The dataset images are **not** redistributed. Download the public *Blood Cells Cancer (ALL)* dataset (Hosseini et al., *Informatics in Medicine Unlocked* 39, 101244, 2023, doi:10.1016/j.imu.2023.101244).
 
@@ -22,6 +22,20 @@ The dataset images are **not** redistributed. Download the public *Blood Cells C
 | 8 | `make_tradeoff3.py`, `make_tables_v3.py`, `build_release_v3.py` | figures, tables, and the Zenodo package |
 
 `superseded_set2/` holds the scripts of a second set of locked models that was discarded because its train/validation split was defective (validation share of 11-55% instead of 10-20%); it is kept for the record.
+
+## Scripts that draw figures of the article
+
+Figure numbers are those of the first revision. The `.zip` files are in the Zenodo record; `x224.npy` is made from the public images by `../paper_technologies_r1/b0_extract.py`.
+
+| Figure | Script | Input |
+|---|---|---|
+| 7 (validation accuracy against r) | `derms_r_analysis.py` with `--pooled` | `analysis/rstar_pooled.csv` (`results_and_analysis.zip`) |
+| 8 (test accuracy), 11 (reliability diagrams) | `aggregate.py` | folder `runs` (`results_and_analysis.zip`) |
+| 9 (confusion matrices), 10 (ROC curves) | `train_locked_v3.py` | drawn at the end of each locked run; the images are in `runs/<model>/seed42/` (`results_and_analysis.zip`) |
+| 12 (capture block with most errors) | `../paper_technologies_r1/c6_block_figure.py` | `control_predictions.csv` (`revision_runs.zip`); `blocks.json`, `look.json`, and `image_index.csv` (`File_S5.zip`); `cross_validation/groups_train.json` (`results_and_analysis.zip`); `x224.npy` |
+| 13 (modified test images) | `../paper_technologies_r1/c5_masking_figure.py` with `../paper_technologies_r1/b15_scale_bar_exchange.py` | `image_index.csv` and `scale_bar_types.csv` (`File_S5.zip`); folder `runs` (`results_and_analysis.zip`); `x224.npy` |
+| 14 (accuracy against latency on the Jetson) | `make_tradeoff3.py` | `review_analysis/v3/jetson_locked8_table.csv` and `review_analysis/v3/agg/accuracy_by_seed.csv` (`results_and_analysis.zip`) |
+| 17, 18 (Grad-CAM) | `regen_gradcam_grid.py` | `gradcam_test.npz` (`gradcam_arrays.zip`); `test_predictions.csv` and `test_probs.npy` of the run (`results_and_analysis.zip`); the public images |
 
 ## Notes
 
